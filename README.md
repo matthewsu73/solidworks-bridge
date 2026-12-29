@@ -307,3 +307,9 @@ examples/         示例 STEP 与演示脚本
 
 本项目与 Dassault Systèmes 无关。SOLIDWORKS 是 Dassault Systèmes 的商标，
 使用本工具需要你自备合法授权的 SOLIDWORKS 副本。
+
+## SolidWorks MBD / DimXpert
+
+Use [SKILL.md](SKILL.md) for the agent workflow and [the MBD guide](mbd.md) for command examples. To install as a Codex skill, copy this repository into the skills directory as `solidworks-mbd` and install `requirements.txt` in its local Windows Python environment.
+
+Run `.\sw.cmd mbd --help` to list commands. Inspect the active document with `.\sw.cmd status` and create a separate copy before editing PMI. Native 3D view capture and publishing depend on the installed SolidWorks modules and licenses.

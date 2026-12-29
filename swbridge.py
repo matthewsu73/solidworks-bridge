@@ -117,14 +117,19 @@ class Bridge:
 
     def new_document(self, doc_type, template=None, paper=None):
         tpl = template or self.template_for(doc_type)
+        tpl = os.path.abspath(tpl) if tpl else tpl
         if doc_type == DOC_DRAWING:
             paper = paper or (6, 0.42, 0.297)  # A3 landscape
-            self.sw.NewDocument(tpl, paper[0], paper[1], paper[2])
+            created = self.sw.NewDocument(tpl, paper[0], paper[1], paper[2])
         else:
-            self.sw.NewDocument(tpl, 0, 0, 0)
-        m = self.sw.ActiveDoc
-        if m is None:
+            created = self.sw.NewDocument(tpl, 0, 0, 0)
+        if created is None:
             raise RuntimeError("SolidWorks refused to create a document (template=%r)" % tpl)
+        errors = win32.VARIANT(pythoncom.VT_BYREF | pythoncom.VT_I4, 0)
+        self.sw.ActivateDoc3(val(created, "GetTitle"), False, 0, errors)
+        m = self.sw.ActiveDoc
+        if m is None or int(val(m, "GetType")) != doc_type:
+            raise RuntimeError("SolidWorks did not activate the requested new document")
         return m
 
     # -- inspection --------------------------------------------------------- #
@@ -1430,6 +1435,9 @@ def build_parser():
     ec = sub.add_parser("exec")
     ec.add_argument("--code", default=None)
 
+    from swmbd import add_parser as add_mbd_parser
+    add_mbd_parser(sub)
+
     return p
 
 
@@ -1457,6 +1465,14 @@ COMMANDS = {
 }
 
 
+def cmd_mbd(bridge, args):
+    from swmbd import run
+    return run(bridge, args)
+
+
+COMMANDS["mbd"] = cmd_mbd
+
+
 def main(argv=None):
     args = build_parser().parse_args(argv)
     try:
@@ -1470,7 +1486,7 @@ def main(argv=None):
         }, ensure_ascii=False, indent=2))
         return 1
     print(json.dumps(result, ensure_ascii=False, indent=2))
-    return 0
+    return 0 if result.get("ok", True) else 1
 
 
 if __name__ == "__main__":
